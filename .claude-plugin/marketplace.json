@@ -1,6 +1,6 @@
 {
   "name": "askable-labs",
-  "description": "Skills for engineers authoring agentic coding tasks with Askable Labs.",
+  "description": "Skills for engineers and experts authoring tasks with Askable Labs.",
   "owner": { "name": "Askable" },
   "plugins": [
     {
@@ -9,6 +9,13 @@
       "description": "Set up your workspace and author Askable agentic coding tasks, with guidance on what makes a task land.",
       "version": "0.1.0",
       "category": "development"
+    },
+    {
+      "name": "knowledge-work",
+      "source": "./plugins/knowledge-work",
+      "description": "Author an Askable knowledge-work task with your agent: the request, the files, the reference answer and the marking criteria, with no technical setup.",
+      "version": "0.1.0",
+      "category": "productivity"
     }
   ]
 }

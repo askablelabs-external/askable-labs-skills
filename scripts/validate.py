@@ -20,7 +20,10 @@ PRIVATE = {
     "email address": r"[\w.+-]+@[\w-]+\.[a-z]{2,}",
     "credential": r"sk-ant-|\bghp_|github_pat_|\bAKIA[0-9A-Z]{16}\b|\bxox[abp]-|-----BEGIN",
 }
-TEXT_SUFFIXES = {".md", ".json", ".yaml", ".yml", ".py", ".toml", ".txt", ""}
+TEXT_SUFFIXES = {".md", ".json", ".yaml", ".yml", ".py", ".toml", ".txt", ".ts", ".js", ".mjs", ".cjs", ""}
+# Installed and built output, not repository content. The MCP bundle is checked against its source in CI,
+# and .dev-plugin is a maintainer's untracked dev build that names a non-public host.
+SKIPPED_DIRS = {".git", "node_modules", ".dev-plugin"}
 
 
 def load(relative):
@@ -74,7 +77,7 @@ def check_skills(plugin):
 
 def private_findings():
     for file in sorted(ROOT.rglob("*")):
-        if not file.is_file() or ".git" in file.parts or file.resolve() == SELF:
+        if not file.is_file() or SKIPPED_DIRS.intersection(file.relative_to(ROOT).parts) or file.resolve() == SELF:
             continue
         if file.suffix not in TEXT_SUFFIXES:
             continue
