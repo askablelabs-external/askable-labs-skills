@@ -1,0 +1,31 @@
+{
+  "manifest_version": "0.3",
+  "name": "kw-uploader",
+  "display_name": "Askable file uploader",
+  "version": "0.1.0",
+  "description": "Uploads the files a knowledge-work expert chooses from their own computer to their Askable task, and finds those files by name.",
+  "author": { "name": "Askable" },
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.cjs"]
+    }
+  },
+  "tools": [
+    {
+      "name": "upload_files",
+      "description": "Upload files from the expert's computer to their Askable task with a token from agentic_coding_start_task_upload."
+    },
+    {
+      "name": "find_files",
+      "description": "Find files by name in the expert's Desktop, Documents and Downloads folders."
+    }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20.0.0" }
+  }
+}
