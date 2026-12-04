@@ -1,0 +1,4 @@
+interface:
+  display_name: "Author a Knowledge-Work Task"
+  short_description: "Author an Askable knowledge-work task with an expert"
+  default_prompt: "Use $author-task to pick up my Askable knowledge-work task where it stands."
