@@ -21,14 +21,28 @@ const requestResponse = z.object({
 });
 
 const confirmResponse = z.object({
-  results: z.array(z.object({ fileId: z.string(), name: z.string(), outcome: z.string() })),
+  results: z.array(z.object({ fileId: z.string(), name: z.string().nullable(), outcome: z.string() })),
 });
 
-/** The outcome Spark reports for a file it has kept; any other outcome is its reason for refusing. */
-const STORED = 'stored';
+/** Spark's reason for each confirm outcome other than `stored`, in words for the expert. */
+const OUTCOME_REASONS: Readonly<Record<string, string>> = {
+  not_found: 'Askable has no record of this upload',
+  removed: 'the file was removed from the task before it was confirmed',
+  not_uploaded: 'the file did not arrive in storage',
+  over_limit: "the task's file limits would be exceeded",
+};
+
+const reasonFor = (outcome: string | undefined): string | null => {
+  if (outcome === 'stored') return null;
+  if (outcome === undefined) return 'Askable did not confirm this file';
+  return OUTCOME_REASONS[outcome] ?? `Askable did not keep it (${outcome})`;
+};
 
 const NEW_TOKEN =
-  'The upload token was already used, has expired, or is not recognised. Get a new one with agentic_coding_start_task_upload for the same task and kind, then call upload_files again with it.';
+  'The upload token was already used, has expired, or is not recognised. Get a new one with agentic_coding_start_task_upload for the same task and kind, then call upload_files again straight away.';
+
+/** Spark refuses a file list it cannot accept, such as a bad name, with 422 and leaves the token unused. */
+const TOKEN_KEPT = 'The same token still works: fix what Askable named and call upload_files again with it.';
 
 export type FileResult = { readonly name: string; readonly sizeBytes: number; readonly failure: string | null };
 
@@ -50,8 +64,11 @@ export type UploadDeps = {
 
 const failed = (message: string): UploadReport => ({ stored: 0, lines: [message], isError: true });
 
-const apiFailure = ({ outcome, step }: { outcome: Extract<ApiOutcome, { ok: false }>; step: string }): string =>
-  outcome.unauthorized ? NEW_TOKEN : `Askable could not ${step}: ${outcome.message}`;
+const apiFailure = ({ outcome, step }: { outcome: Extract<ApiOutcome, { ok: false }>; step: 'request' | 'confirm' }): string => {
+  if (outcome.status === 401) return NEW_TOKEN;
+  const failure = `Askable could not ${step === 'request' ? 'prepare' : 'confirm'} the upload: ${outcome.message}`;
+  return step === 'request' && outcome.status === 422 ? `${failure} ${TOKEN_KEPT}` : failure;
+};
 
 const duplicateNames = (files: readonly LocalFile[]): ReadonlySet<string> => {
   const counts = files.reduce((seen, file) => seen.set(file.name, (seen.get(file.name) ?? 0) + 1), new Map<string, number>());
@@ -125,7 +142,9 @@ export const uploadFiles =
     if (!target.ok) return failed(target.reason);
     if (paths.length === 0) return failed('No files were given.');
     if (paths.length > limits.maxFiles) {
-      return failed(`At most ${limits.maxFiles} files go in one call. Split them into smaller groups, each with its own token.`);
+      return failed(
+        `At most ${limits.maxFiles} files go in one call, and this call had ${paths.length}. Nothing was sent. Upload the first ${limits.maxFiles} with this token, then get a new token with agentic_coding_start_task_upload for each further group of up to ${limits.maxFiles}.`,
+      );
     }
 
     const checks = await Promise.all(paths.map(checkLocalFile({ home: config.home, maxFileBytes: limits.maxFileBytes })));
@@ -153,7 +172,7 @@ export const uploadFiles =
       body: { files: accepted.map(file => ({ name: file.name, sizeBytes: file.sizeBytes })) },
       signal,
     });
-    if (!requested.ok) return failed(apiFailure({ outcome: requested, step: 'prepare the upload' }));
+    if (!requested.ok) return failed(apiFailure({ outcome: requested, step: 'request' }));
     const parsedRequest = requestResponse.safeParse(requested.body);
     if (!parsedRequest.success) return failed('Askable sent an answer the uploader could not read. Nothing was uploaded.');
     const uploadsByName = new Map(parsedRequest.data.uploads.map(upload => [upload.name, upload]));
@@ -196,7 +215,7 @@ export const uploadFiles =
     const confirmed = await post({ url: `${target.base}/confirm`, token, body: { fileIds }, signal });
     if (!confirmed.ok) {
       return failed(
-        `${apiFailure({ outcome: confirmed, step: 'confirm the upload' })} The files were sent but not confirmed, so they may not be on the task; check with agentic_coding_get_task_draft.`,
+        `${apiFailure({ outcome: confirmed, step: 'confirm' })} The files were sent but not confirmed, so they may not be on the task; check with agentic_coding_get_task_draft.`,
       );
     }
     const parsedConfirm = confirmResponse.safeParse(confirmed.body);
@@ -204,11 +223,8 @@ export const uploadFiles =
       return failed('Askable sent an answer the uploader could not read. Check the files with agentic_coding_get_task_draft.');
     }
     const outcomes = new Map(parsedConfirm.data.results.map(result => [result.fileId, result.outcome]));
-    const results = sent.map(result => {
-      if (result.fileId === null) return result;
-      const outcome = outcomes.get(result.fileId);
-      if (outcome === STORED) return result;
-      return { ...result, failure: outcome ?? 'Askable did not confirm this file' };
-    });
+    const results = sent.map(result =>
+      result.fileId === null ? result : { ...result, failure: reasonFor(outcomes.get(result.fileId)) },
+    );
     return summaryOf({ results, refused });
   };

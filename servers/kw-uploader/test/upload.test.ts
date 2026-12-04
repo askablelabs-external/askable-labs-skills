@@ -57,7 +57,7 @@ describe('upload_files', () => {
     const { report, text } = await run({ paths: [ledger, statement], onProgress: update => progress.push(update) });
 
     const [request, confirm] = calls('POST');
-    assert.equal(request?.path, '/api/uploads/request');
+    assert.equal(request?.path, '/mcp/participant/draft-uploads/request');
     assert.equal(request?.headers.authorization, `Bearer ${TOKEN}`);
     assert.deepEqual(JSON.parse(request?.body.toString() ?? ''), {
       files: [
@@ -72,7 +72,7 @@ describe('upload_files', () => {
     assert.equal(ledgerPut?.headers['content-type'], 'application/octet-stream');
     assert.equal(ledgerPut?.headers['content-length'], '300000');
     assert.equal(ledgerPut?.headers.authorization, undefined);
-    assert.equal(confirm?.path, '/api/uploads/confirm');
+    assert.equal(confirm?.path, '/mcp/participant/draft-uploads/confirm');
     assert.deepEqual(JSON.parse(confirm?.body.toString() ?? '').fileIds.sort(), ['id-General ledger.xlsx', 'id-statement.pdf']);
 
     assert.equal(report.stored, 2);
@@ -95,22 +95,32 @@ describe('upload_files', () => {
     const file = await home.file('Desktop/a.csv');
     const { report, text } = await run({
       paths: [file],
-      behaviour: { api: () => ({ status: 401, body: { error: { code: 'unauthorized', message: 'Token expired' } } }) },
+      behaviour: { api: () => ({ status: 401, body: { error: { code: 'invalid_token' } } }) },
     });
     assert.equal(report.isError, true);
     assert.match(text, /agentic_coding_start_task_upload/);
     assert.equal(calls('PUT').length, 0);
   });
 
-  it("passes on Spark's own error message", async () => {
+  it("passes on Spark's reason for refusing the file list and says the token still works", async () => {
     const file = await home.file('Desktop/a.csv');
     const { text } = await run({
       paths: [file],
       behaviour: {
-        api: () => ({ status: 422, body: { error: { code: 'limit', message: 'This task already has 30 input files.' } } }),
+        api: () => ({ status: 422, body: { error: { code: 'invalid_name', message: 'a.csv is not an allowed name.' } } }),
       },
     });
-    assert.match(text, /This task already has 30 input files\./);
+    assert.match(text, /a\.csv is not an allowed name\. The same token still works/);
+    assert.equal(calls('PUT').length, 0);
+  });
+
+  it('refuses more than 20 files before contacting Spark and says how to batch them', async () => {
+    const paths = await Promise.all(Array.from({ length: 21 }, (_, index) => home.file(`Documents/input ${index}.csv`)));
+    const { report, text } = await run({ paths });
+    assert.equal(report.isError, true);
+    assert.match(text, /At most 20 files go in one call, and this call had 21\. Nothing was sent\./);
+    assert.match(text, /new token with agentic_coding_start_task_upload/);
+    assert.equal(spark.requests.length, 0);
   });
 
   it('refuses hidden, missing, oversized, outside-home and duplicate files while sending the rest', async () => {
@@ -175,11 +185,11 @@ describe('upload_files', () => {
       behaviour: {
         api: (path, body) =>
           path.endsWith('/confirm')
-            ? { status: 200, body: { results: [{ fileId: 'id-answer.xlsx', name: 'answer.xlsx', outcome: 'too_large_for_task' }] } }
+            ? { status: 200, body: { results: [{ fileId: 'id-answer.xlsx', name: null, outcome: 'over_limit' }] } }
             : defaultApi(spark.origin)(path, body),
       },
     });
     assert.equal(report.isError, true);
-    assert.match(text, /answer\.xlsx: too_large_for_task/);
+    assert.match(text, /answer\.xlsx: the task's file limits would be exceeded/);
   });
 });

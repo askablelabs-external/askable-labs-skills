@@ -11,6 +11,9 @@ import type { Progress } from './upload.ts';
 export const SERVER_NAME = 'kw-uploader';
 export const SERVER_VERSION = '0.1.0';
 
+/** Bounds the input only; the real per-call limit is checked with a message that says how to batch. */
+const MAX_PATHS_ACCEPTED = 1_000;
+
 /** Byte-level progress is sent at most this often; a finished file is always reported at once. */
 const PROGRESS_INTERVAL_MS = 1_000;
 
@@ -20,7 +23,7 @@ const UPLOAD_DESCRIPTION = [
   "Upload files from the expert's own computer to their Askable task, without the file contents passing through this conversation.",
   'First call agentic_coding_start_task_upload for the task and the kind of file (input, golden_solution or bad_sample), and pass its token and endpoint here unchanged. One token covers one call.',
   "Each path is a full path on the expert's computer, as find_files returns it. A path inside your own sandbox or workspace does not exist here.",
-  `Hidden files, folders, files outside the expert's home folder, and files over 20 MB are refused. At most 50 files and 100 MB per call.`,
+  `Hidden files, folders, files outside the expert's home folder, and files over 20 MB are refused. At most 20 files and 100 MB per call: for more, call again with a new token for each group. Call this as soon as you have the token, which expires about 10 minutes after it is issued.`,
   'Returns which files were stored and, for each one that was not, why.',
 ].join(' ');
 
@@ -56,8 +59,8 @@ export const createServer = ({ config }: { config: UploaderConfig }): McpServer 
         paths: z
           .array(z.string().min(1).max(4096))
           .min(1)
-          .max(config.limits.maxFiles)
-          .describe("Full paths of the files on the expert's computer."),
+          .max(MAX_PATHS_ACCEPTED)
+          .describe(`Full paths of the files on the expert's computer, at most ${config.limits.maxFiles}.`),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },

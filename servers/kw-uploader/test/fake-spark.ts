@@ -94,7 +94,7 @@ export const startFakeSpark = async (behaviour: Behaviour = {}): Promise<FakeSpa
   state.origin = `http://127.0.0.1:${port}`;
   return {
     origin: state.origin,
-    endpoint: `${state.origin}/api/uploads`,
+    endpoint: `${state.origin}/mcp/participant/draft-uploads`,
     requests,
     close: () => new Promise(resolve => server.close(() => resolve())),
   };

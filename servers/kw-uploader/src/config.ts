@@ -19,7 +19,7 @@ export type UploadLimits = {
 };
 
 export const UPLOAD_LIMITS: UploadLimits = {
-  maxFiles: 50,
+  maxFiles: 20,
   maxFileBytes: 20 * MEBIBYTE,
   maxTotalBytes: 100 * MEBIBYTE,
   concurrency: 4,

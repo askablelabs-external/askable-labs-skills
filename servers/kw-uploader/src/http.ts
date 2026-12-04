@@ -6,7 +6,7 @@ export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly o
 
 export type ApiOutcome =
   | { readonly ok: true; readonly body: unknown }
-  | { readonly ok: false; readonly unauthorized: boolean; readonly message: string };
+  | { readonly ok: false; readonly status: number | null; readonly message: string };
 
 const REQUEST_TIMEOUT_MS = 60_000;
 /** A PUT that sends nothing for this long has stalled; a slow but moving upload is never cut off. */
@@ -58,21 +58,19 @@ export const postJson = async ({
       signal: timed.signal,
     });
     const parsed: unknown = await response.json().catch(() => undefined);
-    const unauthorized = response.status === 401;
+    const { status } = response;
     const apiError = apiErrorOf(parsed);
-    if (apiError !== undefined) return { ok: false, unauthorized, message: apiError.message };
-    if (!response.ok) {
-      return { ok: false, unauthorized, message: `Askable answered with an error (HTTP ${response.status})` };
-    }
+    if (apiError !== undefined) return { ok: false, status, message: apiError.message };
+    if (!response.ok) return { ok: false, status, message: `Askable answered with an error (HTTP ${status})` };
     if (parsed === undefined) {
-      return { ok: false, unauthorized: false, message: 'Askable sent an answer the uploader could not read' };
+      return { ok: false, status, message: 'Askable sent an answer the uploader could not read' };
     }
     return { ok: true, body: parsed };
   } catch (error: unknown) {
     const timedOut = timed.signal.reason instanceof Error && timed.signal.reason.message === 'timed out';
     return {
       ok: false,
-      unauthorized: false,
+      status: null,
       message: timedOut ? 'Askable did not answer in time' : 'could not reach Askable; check the internet connection',
     };
   } finally {

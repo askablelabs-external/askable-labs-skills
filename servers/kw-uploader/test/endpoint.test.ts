@@ -16,9 +16,9 @@ const check = (endpoint: string) => checkEndpoint({ endpoint, allowedOrigins: SP
 
 describe('checkEndpoint', () => {
   it('accepts a path on the pinned Spark origin and drops a trailing slash', () => {
-    assert.deepEqual(check('https://spark.platform.askable.com/api/uploads/'), {
+    assert.deepEqual(check('https://spark.platform.askable.com/mcp/participant/draft-uploads/'), {
       ok: true,
-      base: 'https://spark.platform.askable.com/api/uploads',
+      base: 'https://spark.platform.askable.com/mcp/participant/draft-uploads',
     });
   });
 

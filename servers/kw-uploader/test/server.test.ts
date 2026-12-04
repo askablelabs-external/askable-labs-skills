@@ -50,12 +50,13 @@ describe('kw-uploader over MCP', () => {
     assert.equal(updates.at(-1)?.progress, updates.at(-1)?.total);
   });
 
-  it('rejects more than 50 paths at the schema', async () => {
+  it('answers more than 20 paths with how to batch them, not a schema error', async () => {
     const result = await client.callTool({
       name: 'upload_files',
-      arguments: { token: TOKEN, endpoint: spark.endpoint, paths: Array.from({ length: 51 }, (_, index) => `/tmp/${index}`) },
+      arguments: { token: TOKEN, endpoint: spark.endpoint, paths: Array.from({ length: 21 }, (_, index) => `/tmp/${index}`) },
     });
     assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result.content), /agentic_coding_start_task_upload/);
     assert.equal(spark.requests.length, 0);
   });
 });
