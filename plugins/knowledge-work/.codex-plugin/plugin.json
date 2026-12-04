@@ -1,0 +1,7 @@
+{
+  "name": "knowledge-work",
+  "version": "0.1.0",
+  "description": "Author an Askable knowledge-work task with your agent: the request, the files, the reference answer and the marking criteria, with no technical setup.",
+  "author": { "name": "Askable" },
+  "skills": "./skills/"
+}
