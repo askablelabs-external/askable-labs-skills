@@ -1,40 +1,13 @@
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-import { build } from 'esbuild';
 import { unzipSync } from 'fflate';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const REPO = resolve(ROOT, '../..');
-const BUNDLE = resolve(REPO, 'plugins/knowledge-work/kw-uploader.mcpb');
-const MCPB = resolve(ROOT, 'node_modules/.bin/mcpb');
+import { PRODUCTION_SPARK_ORIGIN } from '../src/spark-origin.ts';
+import { PLUGIN, packBundle } from './bundle.ts';
 
-/** Bundles the server into one file beside its manifest, then packs that folder as an MCP bundle. */
-const pack = async (output: string): Promise<void> => {
-  const staging = mkdtempSync(join(tmpdir(), 'kw-uploader-'));
-  try {
-    await build({
-      entryPoints: [join(ROOT, 'src/main.ts')],
-      outfile: join(staging, 'server/index.cjs'),
-      absWorkingDir: ROOT,
-      bundle: true,
-      platform: 'node',
-      format: 'cjs',
-      target: 'node20',
-      legalComments: 'none',
-      logLevel: 'warning',
-    });
-    copyFileSync(join(ROOT, 'manifest.json'), join(staging, 'manifest.json'));
-    copyFileSync(join(REPO, 'LICENSE'), join(staging, 'LICENSE'));
-    mkdirSync(dirname(output), { recursive: true });
-    execFileSync(MCPB, ['pack', staging, output], { stdio: ['ignore', 'ignore', 'inherit'] });
-  } finally {
-    rmSync(staging, { recursive: true, force: true });
-  }
-};
+const BUNDLE = join(PLUGIN, 'kw-uploader.mcpb');
 
 const contentsOf = (zip: string): ReadonlyMap<string, string> =>
   new Map(
@@ -48,7 +21,7 @@ const check = async (): Promise<void> => {
   const scratch = mkdtempSync(join(tmpdir(), 'kw-uploader-check-'));
   try {
     const fresh = join(scratch, 'kw-uploader.mcpb');
-    await pack(fresh);
+    await packBundle({ output: fresh, sparkOrigin: PRODUCTION_SPARK_ORIGIN });
     const built = contentsOf(fresh);
     const committed = contentsOf(BUNDLE);
     const differing = [...new Set([...built.keys(), ...committed.keys()])].filter(
@@ -68,6 +41,6 @@ const check = async (): Promise<void> => {
 
 if (process.argv.includes('--check')) await check();
 else {
-  await pack(BUNDLE);
+  await packBundle({ output: BUNDLE, sparkOrigin: PRODUCTION_SPARK_ORIGIN });
   process.stdout.write(`Wrote ${BUNDLE}\n`);
 }

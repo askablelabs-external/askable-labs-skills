@@ -21,8 +21,9 @@ PRIVATE = {
     "credential": r"sk-ant-|\bghp_|github_pat_|\bAKIA[0-9A-Z]{16}\b|\bxox[abp]-|-----BEGIN",
 }
 TEXT_SUFFIXES = {".md", ".json", ".yaml", ".yml", ".py", ".toml", ".txt", ".ts", ".js", ".mjs", ".cjs", ""}
-# Installed and built output, not repository content. The MCP bundle is checked against its source in CI.
-SKIPPED_DIRS = {".git", "node_modules"}
+# Installed and built output, not repository content. The MCP bundle is checked against its source in CI,
+# and .dev-plugin is a maintainer's untracked dev build that names a non-public host.
+SKIPPED_DIRS = {".git", "node_modules", ".dev-plugin"}
 
 
 def load(relative):

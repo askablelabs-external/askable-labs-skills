@@ -1,10 +1,13 @@
 import { homedir } from 'node:os';
 
+/** Replaced with a string literal at build time; see `spark-origin.ts`. */
+declare const KW_UPLOADER_SPARK_ORIGIN: string;
+
 /**
- * The only origins the uploader sends a token or a file list to. Pinned in code rather than read
- * from the environment or a tool argument, so a prompt cannot redirect an expert's files elsewhere.
+ * The only origins the uploader sends a token or a file list to. Baked in at build time rather than
+ * read from the environment or a tool argument, so a prompt cannot redirect an expert's files.
  */
-export const SPARK_ORIGINS = ['https://spark.platform.askable.com'] as const;
+export const SPARK_ORIGINS = [KW_UPLOADER_SPARK_ORIGIN] as const;
 
 const MEBIBYTE = 1024 * 1024;
 

@@ -10,8 +10,9 @@
   },
   "scripts": {
     "build": "node scripts/build.ts",
+    "build:dev-plugin": "node scripts/build-dev-plugin.ts",
     "check:bundle": "node scripts/build.ts --check",
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --import ./test/setup.ts --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

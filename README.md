@@ -100,3 +100,11 @@ npm ci
 npm run typecheck && npm test
 npm run build
 ```
+
+The uploader accepts only the Spark origin baked in when the bundle is built, never one from the environment or the model. To try the plugin against a test deployment, build an untracked dev copy whose connector and uploader point at it:
+
+```bash
+npm run build:dev-plugin -- --participant-url <participant MCP URL> --spark-origin <Spark origin>
+```
+
+It writes `servers/kw-uploader/.dev-plugin/knowledge-work/`, for `claude --plugin-dir`, and `knowledge-work.zip` beside it, for **Upload plugin** in the Claude desktop app. Both are git-ignored; `--out` writes them outside the repository instead. Never commit a dev copy.
