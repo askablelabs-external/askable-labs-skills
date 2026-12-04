@@ -6,7 +6,7 @@ A judge reads the worker's deliverables and decides each criterion pass or fail.
 
 - **Atomic.** One fact per criterion. If it has "and" in it, it is probably two.
 - **Binary.** A judge can say pass or fail without weighing quality. No "well", "clear", "appropriate" or "reasonable".
-- **Located.** It names the deliverable file, and where it matters the sheet, the row or column label, or the section of a memo.
+- **Located.** It is saved against the one deliverable it checks and names that file, and where it matters the sheet, the row or column label, or the section of a memo.
 - **Exact.** It quotes the figure from the expert's reference answer, with its tolerance (usually ±0.01 for currency, or the rounding the request asks for).
 - **Closed.** Where a near miss is likely, it says what does not pass, so the judge does not give credit for the careless answer.
 - **Fair.** The request asks for it, directly or as plainly implied by the work. No hidden requirement and no house style the request never mentions.
@@ -85,10 +85,10 @@ Then the criterion in example 2 checks whether the worker found the duplicate on
 
 For each one, check:
 
-1. Does it name the deliverable, and quote a figure or label that appears in the expert's reference file exactly as written there?
+1. Is its `deliverable` set to the exact name of a listed deliverable, does its wording name that file, and does it quote a figure or label that appears in the expert's reference file exactly as written there?
 2. Could a judge decide it from the deliverables alone, without the inputs?
 3. Does the expert's reference answer pass it? Would the careless analyst's answer fail at least one criterion weighted 3?
 4. Is it one fact, not two?
 5. Is every requirement it checks asked for in the request?
 
-Fix what fails, then show the expert the exact wording and confirm it.
+Fix what fails and save the criteria. Then show the expert each one as saved, its wording, weight and file, and confirm the ones they accept.
