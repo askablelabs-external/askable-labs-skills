@@ -2,3 +2,4 @@
 __pycache__/
 node_modules/
 servers/kw-uploader/.dev-plugin/
+servers/kw-uploader/dist/
