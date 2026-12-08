@@ -14,7 +14,7 @@
       "name": "knowledge-work",
       "source": "./plugins/knowledge-work",
       "description": "Author an Askable knowledge-work task with your agent: the request, the files, the reference answer and the marking criteria, with no technical setup.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "category": "productivity"
     }
   ]
