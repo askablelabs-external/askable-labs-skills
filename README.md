@@ -13,7 +13,7 @@ You know your field; Claude knows how a task is put together. You decide the sce
 
 ### What you need
 
-An Askable account that Askable has added to the knowledge-work project, and the Claude desktop app (Cowork) or Claude Code. Nothing else: no GitHub, no command line, nothing to install besides the plugin.
+An Askable account that Askable has added to the knowledge-work project, and the Claude desktop app (Cowork) or Claude Code. Nothing else: no GitHub, no command line, no Node.js or Python, nothing to install besides the plugin. The first time the plugin starts on a computer, it downloads its file uploader (about 50 MB), once for each plugin version, so be online for that.
 
 ### Install in the Claude desktop app
 
@@ -92,14 +92,20 @@ claude plugin validate . --strict
 
 CI runs the first check. It also fails on any line that looks private.
 
-The knowledge-work uploader is a small MCP server in `servers/kw-uploader`, shipped as the bundle `plugins/knowledge-work/kw-uploader.mcpb` so experts install nothing. The bundle is committed, because the plugin is installed straight from this repository. After changing the server, rebuild and commit the bundle; CI fails when it no longer matches the source.
+The knowledge-work uploader is a small MCP server in `servers/kw-uploader`. Bun compiles it into a standalone program for macOS (Apple silicon and Intel), Windows and Linux, so experts install no runtime. The programs are too large to commit, so the workflow `kw-uploader` publishes them as assets of the release `knowledge-work-v<plugin version>`. The committed bundle `plugins/knowledge-work/kw-uploader.mcpb` holds a launcher for each system (`start.sh`, `start.ps1`) and `release.txt`, which names that release and pins each program's SHA-256. On its first start on a computer, the launcher downloads the program for it, checks it against its pin and caches it; later starts run the cached copy.
+
+After changing the server, rebuild and commit the bundle, and bump the knowledge-work plugin version, because a published release never changes. CI fails when the bundle's launchers or pins no longer match the source, starts the launcher on each system with no Node.js on the PATH, and on `main` publishes the release for a new version. Until that run finishes, a few minutes after the merge, the uploader tells experts on the new version that it is not published yet.
 
 ```bash
 cd servers/kw-uploader
 npm ci
-npm run typecheck && npm test
-npm run build
+npm run typecheck && npm test && npm run test:bun
+npm run build          # compiles dist/binaries and pins them in the bundle
+npm run build:assets   # gzips them into dist/release, as the release publishes them
+npm run smoke          # starts the bundle's launcher against dist/release with no Node.js on the PATH
 ```
+
+Bun's output is reproducible for the same Bun version and host, so CI rebuilds on Apple silicon and compares the pins.
 
 The uploader accepts only the Spark origin baked in when the bundle is built, never one from the environment or the model. To try the plugin against a test deployment, build an untracked dev copy whose connector and uploader point at it:
 
@@ -107,4 +113,4 @@ The uploader accepts only the Spark origin baked in when the bundle is built, ne
 npm run build:dev-plugin -- --participant-url <participant MCP URL> --spark-origin <Spark origin>
 ```
 
-It writes `servers/kw-uploader/.dev-plugin/knowledge-work/`, for `claude --plugin-dir`, and `knowledge-work.zip` beside it, for **Upload plugin** in the Claude desktop app. Both are git-ignored; `--out` writes them outside the repository instead. Never commit a dev copy.
+It writes `servers/kw-uploader/.dev-plugin/knowledge-work/`, for `claude --plugin-dir`, and `knowledge-work.zip` beside it, for **Upload plugin** in the Claude desktop app. Both are git-ignored; `--out` writes them outside the repository instead. The dev uploader is never released: its launcher downloads it from the programs built beside the copy, so the copy works only on the computer that built it. Never commit a dev copy.

@@ -22,8 +22,9 @@ PRIVATE = {
 }
 TEXT_SUFFIXES = {".md", ".json", ".yaml", ".yml", ".py", ".toml", ".txt", ".ts", ".js", ".mjs", ".cjs", ""}
 # Installed and built output, not repository content. The MCP bundle is checked against its source in CI,
-# and .dev-plugin is a maintainer's untracked dev build that names a non-public host.
-SKIPPED_DIRS = {".git", "node_modules", ".dev-plugin"}
+# dist holds the uploader binaries a build compiles, and .dev-plugin is a maintainer's untracked dev build
+# that names a non-public host.
+SKIPPED_DIRS = {".git", "node_modules", "dist", ".dev-plugin"}
 
 
 def load(relative):

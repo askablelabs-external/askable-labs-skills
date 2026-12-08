@@ -32,7 +32,7 @@ A task is a request a professional is paid to answer, a set of input files, the 
 
 Any change to a criterion's wording, weight or file, or to an entry's figure or derivation, clears its confirmation: show it again and confirm it again.
 
-**The expert never needs GitHub, git, Docker, Python or a terminal.** Never ask them to install, run or type a command. Everything happens in this conversation, in the Askable connector, and in the uploader.
+**The expert never needs GitHub, git, Docker, Node.js, Python or a terminal.** Never ask them to install, run or type a command. Everything happens in this conversation, in the Askable connector, and in the uploader.
 
 ## Steps
 
@@ -60,7 +60,7 @@ Files go straight from the expert's computer to Askable through the uploader tha
 4. If the uploader says Askable refused a file name, the same token still works: fix the name with the expert and call again. If it says the token expired or was used, get a new one and upload that group again; when large files on a slow connection keep running out of time, send fewer at once.
 5. Tell the expert in one line what was stored and, for anything that was not, why. Check with `agentic_coding_get_task_draft`.
 
-If `find_files` and `upload_files` are not available (Claude in a web browser, the mobile app, or a Cowork session that does not run on the expert's computer), give the expert the task's Studio page link from `agentic_coding_get_task_draft` and ask them to upload or remove files there, then check the draft again. Use the same link when a file needs removing or replacing.
+If `find_files` and `upload_files` are not available on the expert's own computer, follow [connecting](references/connecting.md#when-the-uploader-is-missing). If they are not available because Claude does not run there (Claude in a web browser, the mobile app, or a Cowork session that does not run on the expert's computer), give the expert the task's Studio page link from `agentic_coding_get_task_draft` and ask them to upload or remove files there, then check the draft again. Use the same link when a file needs removing or replacing.
 
 ## How to work with the expert
 

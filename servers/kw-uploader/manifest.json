@@ -2,16 +2,30 @@
   "manifest_version": "0.3",
   "name": "kw-uploader",
   "display_name": "Askable file uploader",
-  "version": "0.1.0",
+  "version": "0.2.2",
   "description": "Uploads the files a knowledge-work expert chooses from their own computer to their Askable task, and finds those files by name.",
   "author": { "name": "Askable" },
   "license": "MIT",
   "server": {
-    "type": "node",
-    "entry_point": "server/index.cjs",
+    "type": "binary",
+    "entry_point": "server/start.sh",
     "mcp_config": {
-      "command": "node",
-      "args": ["${__dirname}/server/index.cjs"]
+      "command": "/bin/sh",
+      "args": ["${__dirname}/server/start.sh"],
+      "platform_overrides": {
+        "win32": {
+          "command": "powershell.exe",
+          "args": [
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "${__dirname}/server/start.ps1"
+          ]
+        }
+      }
     }
   },
   "tools": [
@@ -25,7 +39,6 @@
     }
   ],
   "compatibility": {
-    "platforms": ["darwin", "win32", "linux"],
-    "runtimes": { "node": ">=20.0.0" }
+    "platforms": ["darwin", "win32", "linux"]
   }
 }

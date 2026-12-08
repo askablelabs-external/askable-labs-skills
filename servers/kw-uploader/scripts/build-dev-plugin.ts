@@ -1,11 +1,12 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { zipSync } from 'fflate';
 
 import { httpsOriginOf } from '../src/spark-origin.ts';
-import { PLUGIN, REPO, ROOT, packBundle } from './bundle.ts';
+import { PLUGIN, REPO, ROOT, compileBinaries, packBundle, pluginVersion, writeAssets } from './bundle.ts';
 
 const PROJECT = 'knowledge_work';
 const SERVER = 'askable-labs';
@@ -79,7 +80,12 @@ rewriteJson<PluginManifest>(join(plugin, '.claude-plugin/plugin.json'), manifest
   ...manifest,
   displayName: `${manifest.displayName ?? 'knowledge-work'} (dev)`,
 }));
-await packBundle({ output: join(plugin, 'kw-uploader.mcpb'), sparkOrigin });
+// The dev uploader is never released: the bundle downloads it from this folder instead.
+const binDir = join(out, 'binaries');
+const assets = join(out, 'release');
+const binaries = await compileBinaries({ sparkOrigin, outDir: binDir });
+writeAssets({ binaries, binDir, outDir: assets });
+packBundle({ output: join(plugin, 'kw-uploader.mcpb'), version: pluginVersion(), url: pathToFileURL(assets).href, binaries });
 zipFolder(plugin, join(out, 'knowledge-work.zip'));
 
 process.stdout.write(
@@ -87,6 +93,7 @@ process.stdout.write(
     `Dev plugin: ${plugin}`,
     `Upload to Cowork (Customize, Plugins, Add, Upload plugin): ${join(out, 'knowledge-work.zip')}`,
     `Claude Code: claude --plugin-dir ${plugin}`,
+    `The uploader downloads itself from ${assets}, so this copy works only on this computer.`,
     '',
   ].join('\n'),
 );
