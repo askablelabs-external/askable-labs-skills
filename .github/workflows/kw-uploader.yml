@@ -1,0 +1,93 @@
+name: kw-uploader
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: servers/kw-uploader
+jobs:
+  build:
+    # Apple silicon, as maintainers build it, so the binaries reproduce the pins in the committed bundle.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: servers/kw-uploader/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:bun
+      - run: npm run check:bundle
+      - run: npm run build:assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kw-uploader-release
+          path: servers/kw-uploader/dist/release/
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: servers/kw-uploader/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: kw-uploader-release
+          path: servers/kw-uploader/dist/release
+      - run: npm run smoke
+
+  release:
+    needs: smoke
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: kw-uploader-release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kw-uploader-release
+          path: servers/kw-uploader/dist/release
+      - name: Publish the binaries the bundle pins, once per plugin version
+        run: |
+          version=$(jq -r .version ../../plugins/knowledge-work/.claude-plugin/plugin.json)
+          tag="knowledge-work-v$version"
+          unzip -p ../../plugins/knowledge-work/kw-uploader.mcpb server/release.txt > pins.txt
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" dist/release/*.gz --target "$GITHUB_SHA" --title "Knowledge Work $version" \
+              --notes "The uploader for the knowledge-work plugin $version. The plugin downloads the build for each computer and checks it against the SHA-256 its bundle pins."
+            exit 0
+          fi
+          # A published release never changes: a changed uploader needs a new plugin version.
+          mkdir published
+          gh release download "$tag" --dir published
+          for target in darwin-arm64 darwin-x64 linux-x64 windows-x64; do
+            asset="published/kw-uploader-$target$([ "$target" = windows-x64 ] && echo .exe).gz"
+            actual=$(gunzip -c "$asset" | sha256sum | cut -d ' ' -f 1)
+            pinned=$(awk -v target="$target" '$1 == target { print $2 }' pins.txt)
+            if [ "$actual" != "$pinned" ]; then
+              echo "::error::$tag already holds a different $target build. Bump the knowledge-work plugin version."
+              exit 1
+            fi
+          done
+          echo "$tag is already published with the pinned binaries."
